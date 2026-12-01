@@ -5,27 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Python-песочница</title>
 <style>
-  :root { --bg:#f6f7fb; --card:#fff; --text:#1d2433; --muted:#6b7385; --accent:#3b6df0; --border:#dde1ec; --out:#0f1420; --outtext:#d8e2ff; --err:#ff8a8a; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#12151e; --card:#1b2030; --text:#e6e9f2; --muted:#8e97ad; --accent:#6b94ff; --border:#2c3348; --out:#0a0d14; }
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--border); }
-  h1 { font-size:18px; margin:0 8px 0 0; }
-  button, select { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; }
-  button.run { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
-  button:disabled { opacity:.5; cursor:wait; }
-  #status { margin-left:auto; color:var(--muted); font-size:14px; }
-  main { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:12px; height:calc(100vh - 62px); }
-  @media (max-width:800px) { main { grid-template-columns:1fr; height:auto; } }
-  .pane { display:flex; flex-direction:column; min-height:260px; background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
-  .pane h2 { margin:0; padding:8px 12px; font-size:13px; color:var(--muted); font-weight:600; border-bottom:1px solid var(--border); }
-  #code { flex:1; border:0; outline:0; resize:none; padding:12px; font:15px/1.5 ui-monospace,Menlo,Consolas,monospace; background:var(--card); color:var(--text); tab-size:4; min-height:260px; }
-  #out { flex:1; margin:0; padding:12px; overflow:auto; white-space:pre-wrap; word-break:break-word; font:15px/1.5 ui-monospace,Menlo,Consolas,monospace; background:var(--out); color:var(--outtext); }
-  #out .err { color:var(--err); }
-  #plots img, #plots canvas { max-width:100%; }
-  #plots:not(:empty) { background:#fff; padding:8px; overflow:auto; max-height:45%; }
+:root{--bg:#f6f7fb;--card:#fff;--text:#1d2433;--muted:#6b7385;--accent:#3b6df0;--border:#dde1ec;--out:#0f1420;--outt:#d8e2ff;--err:#ff8a8a;
+--ed:#fff;--edt:#080808;--gut:#f0f0f0;--gutt:#999;--k:#0033b3;--s:#067d17;--n:#1750eb;--c:#8c8c8c;--d:#9e880d;--f:#94558d;--b:#000080;--m:#00627a;--pop:#f2f2f2;--sel:#cfe3ff}
+@media(prefers-color-scheme:dark){:root{--bg:#12151e;--card:#1b2030;--text:#e6e9f2;--muted:#8e97ad;--accent:#6b94ff;--border:#2c3348;--out:#0a0d14;
+--ed:#2b2b2b;--edt:#a9b7c6;--gut:#313335;--gutt:#606366;--k:#cc7832;--s:#6a8759;--n:#6897bb;--c:#808080;--d:#bbb529;--f:#94558d;--b:#8888c6;--m:#ffc66d;--pop:#3c3f41;--sel:#0d4a78}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100vh}
+[hidden]{display:none!important}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--border)}
+h1{font-size:18px;margin:0 8px 0 0}
+button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer}
+button.run{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.5;cursor:wait}
+#status{margin-left:auto;color:var(--muted);font-size:14px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+@media(max-width:800px){main{grid-template-columns:1fr;grid-template-rows:auto}body{height:auto}}
+.pane{display:flex;flex-direction:column;min-height:300px;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.pane h2{margin:0;padding:8px 12px;font-size:13px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)}
+.mono{font:15px/22px ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;font-variant-ligatures:none;tab-size:4}
+#ed{flex:1;position:relative;display:flex;overflow:hidden;background:var(--ed);min-height:260px}
+#gut{width:46px;overflow:hidden;background:var(--gut);color:var(--gutt);text-align:right;flex:none}
+#nums{margin:0;padding:10px 8px 10px 0}
+#wrap{flex:1;position:relative;overflow:hidden}
+#layer{position:absolute;top:0;left:0;min-width:100%}
+#hl{margin:0;padding:10px 12px 40px;color:var(--edt);white-space:pre;display:block}
+#hl .k{color:var(--k)}#hl .s{color:var(--s)}#hl .n{color:var(--n)}#hl .c{color:var(--c);font-style:italic}
+#hl .d{color:var(--d)}#hl .f{color:var(--f)}#hl .b{color:var(--b)}#hl .m{color:var(--m)}
+#errbar{position:absolute;left:0;right:0;height:22px;background:rgba(255,70,70,.25);display:none}
+#probe{position:absolute;visibility:hidden}
+#code{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:10px 12px 40px;border:0;outline:0;resize:none;white-space:pre;overflow:auto;background:transparent;color:transparent;caret-color:var(--edt)}
+#code::selection{background:rgba(90,140,255,.4)}
+#pop{position:absolute;display:none;z-index:5;background:var(--pop);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.35);min-width:160px;overflow:hidden}
+#pop div{padding:2px 10px;color:var(--edt);cursor:pointer}
+#pop div.on{background:var(--sel)}
+#pop small{display:block;padding:2px 10px;font:11px system-ui;color:var(--muted);border-top:1px solid var(--border)}
+#lesson{margin:12px 12px 0;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:10px;max-height:34vh;overflow:auto}
+#lesson h3{margin:0 0 4px;font-size:14px;color:var(--muted)}
+#lx{font-size:15px;line-height:1.5}
+#lx code{background:var(--bg);padding:1px 5px;border-radius:4px}
+#lbar{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+#res{font-weight:600}
+#steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+#steps button{padding:4px 10px;font-size:14px}
+#steps button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#plots:not(:empty){background:#fff;padding:8px;overflow:auto;max-height:45%}
+#plots img,#plots canvas{max-width:100%}
+#out{flex:1;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:var(--out);color:var(--outt)}
+#out .err{color:var(--err)}
+.errbox{white-space:normal;margin:8px 0;padding:10px 12px;border-left:4px solid #ff5c5c;background:rgba(255,92,92,.12);border-radius:4px}
+.errbox b{color:#ff8a8a}.errbox code{display:block;margin:4px 0;font:inherit;color:#ffd0d0}
+.errbox p{margin:4px 0;color:#f3e3a3;font:14px/1.4 system-ui}
+.errbox summary{cursor:pointer;color:var(--muted);font:13px system-ui}
+.errbox pre{margin:6px 0 0;white-space:pre-wrap;font-size:13px;line-height:1.4;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -33,6 +64,7 @@
   <h1>🐍 Python-песочница</h1>
   <button class="run" id="run" disabled>▶ Запустить (Ctrl+Enter)</button>
   <button id="clear">Очистить вывод</button>
+  <select id="lessons"><option value="">📚 Уроки…</option></select>
   <select id="examples">
     <option value="">Примеры…</option>
     <option value="hello">Привет, мир</option>
@@ -43,84 +75,264 @@
   </select>
   <span id="status">Загружаю Python…</span>
 </header>
+<section id="lesson" hidden>
+  <h3 id="lt"></h3><div id="steps"></div><div id="lx"></div>
+  <div id="lbar"><button id="prev">‹ Назад</button><button id="chk" class="run">✔ Проверить</button><button id="next">Дальше ›</button><span id="res"></span></div>
+</section>
 <main>
-  <section class="pane"><h2>Код</h2><textarea id="code" spellcheck="false"></textarea></section>
-  <section class="pane"><h2>Результат</h2><div id="plots"></div><pre id="out"></pre></section>
+  <section class="pane"><h2>Код · Tab — принять подсказку, Ctrl+Пробел — показать подсказки</h2>
+    <div id="ed">
+      <div id="gut"><pre id="nums" class="mono"></pre></div>
+      <div id="wrap">
+        <div id="layer"><div id="errbar"></div><pre id="hl" class="mono"></pre><span id="probe" class="mono">MMMMMMMMMMMMMMMMMMMM</span></div>
+        <textarea id="code" class="mono" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off"></textarea>
+      </div>
+      <div id="pop" class="mono"></div>
+    </div>
+  </section>
+  <section class="pane"><h2>Результат</h2><div id="plots"></div><div id="out" class="mono"></div></section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="pyodide/pyodide.js"></script>
+<script src="tasks.js"></script>
 <script>
-const $ = id => document.getElementById(id);
-const code = $('code'), out = $('out'), runBtn = $('run'), statusEl = $('status');
+const $=id=>document.getElementById(id);
+const ta=$('code'),out=$('out'),runBtn=$('run'),statusEl=$('status'),hlEl=$('hl'),nums=$('nums'),layer=$('layer'),errbar=$('errbar'),pop=$('pop'),ed=$('ed');
+const EXAMPLES={
+ hello:'print("Привет, мир!")\n',
+ loop:'for i in range(1, 6):\n    if i % 2 == 0:\n        print(i, "чётное")\n    else:\n        print(i, "нечётное")\n',
+ input:'name = input("Как тебя зовут? ")\nprint("Привет,", name)\n',
+ cls:'class Product:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def info(self):\n        print(self.name, "стоит", self.price)\n\np = Product("Сок", 80)\np.info()\n',
+ np:'import numpy as np\nimport matplotlib.pyplot as plt\n\nx = np.linspace(0, 10, 50)\ny = 2 * x + np.random.randn(50)\nplt.scatter(x, y)\nplt.plot(x, 2 * x, color="red")\nplt.show()\n'};
 
-const EXAMPLES = {
-  hello: 'print("Привет, мир!")\n',
-  loop: 'for i in range(1, 6):\n    if i % 2 == 0:\n        print(i, "чётное")\n    else:\n        print(i, "нечётное")\n',
-  input: 'name = input("Как тебя зовут? ")\nprint("Привет,", name)\n',
-  cls: 'class Product:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def info(self):\n        print(self.name, "стоит", self.price)\n\np = Product("Сок", 80)\np.info()\n',
-  np: 'import numpy as np\nimport matplotlib.pyplot as plt\n\nx = np.linspace(0, 10, 50)\ny = 2 * x + np.random.randn(50)\nplt.scatter(x, y)\nplt.plot(x, 2 * x, color="red")\nplt.show()\n'
-};
+/* ---------- подсветка синтаксиса ---------- */
+const KW=new Set('and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield True False None'.split(' '));
+const BI=new Set('print input len range int str float list dict set tuple bool abs min max sum sorted reversed enumerate zip map filter open type isinstance round pow divmod any all chr ord id dir vars super object format repr iter next callable getattr setattr hasattr bytes complex frozenset property staticmethod classmethod Exception ValueError TypeError KeyError IndexError NameError ZeroDivisionError'.split(' '));
+const TOK=/(#[^\n]*)|((?:[rRbBuUfF]{1,2})?(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?))|(\b\d[\d_]*(?:\.\d*)?(?:[eE][+-]?\d+)?\b)|(@[\w.]+)|([A-Za-z_]\w*)/g;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function highlight(src){
+  let o='',last=0,m;TOK.lastIndex=0;
+  while((m=TOK.exec(src))){
+    o+=esc(src.slice(last,m.index));last=TOK.lastIndex;
+    const t=m[0];let c='';
+    if(m[1])c='c';else if(m[2])c='s';else if(m[3])c='n';else if(m[4])c='d';
+    else if(KW.has(t))c='k';else if(t==='self'||t==='cls')c='f';else if(BI.has(t))c='b';
+    else if(/(?:def|class)\s+$/.test(src.slice(Math.max(0,m.index-12),m.index)))c='m';
+    o+=c?`<span class="${c}">${esc(t)}</span>`:esc(t);
+  }
+  return o+esc(src.slice(last))+'\n';
+}
+function upd(){
+  hlEl.innerHTML=highlight(ta.value);
+  nums.textContent=Array.from({length:ta.value.split('\n').length},(_,i)=>i+1).join('\n');
+  sync();
+}
+function sync(){
+  layer.style.transform=`translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`;
+  nums.style.transform=`translateY(${-ta.scrollTop}px)`;
+}
+function clearErr(){errbar.style.display='none';}
+try{ta.value=localStorage.getItem('pysandbox')||EXAMPLES.hello}catch(e){ta.value=EXAMPLES.hello}
+upd();
 
-try { code.value = localStorage.getItem('pysandbox') || EXAMPLES.hello; } catch (e) { code.value = EXAMPLES.hello; }
-code.addEventListener('input', () => { try { localStorage.setItem('pysandbox', code.value); } catch (e) {} });
+/* ---------- подсказки ---------- */
+let items=[],sel=0,tokLen=0,req=0,accepting=false,comp=null;
+const ins=t=>{if(!document.execCommand('insertText',false,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');upd();}};
+function close(){pop.style.display='none';items=[];req++;}
+async function pyComplete(tok){
+  if(!pyodide||!comp||running)return[];
+  const base=tok.slice(0,tok.indexOf('.'));
+  if(!pyodide.globals.has(base)){
+    const m=[...ta.value.matchAll(/^\s*import\s+([\w.]+)(?:\s+as\s+(\w+))?/gm)].find(x=>(x[2]||x[1].split('.')[0])===base);
+    if(!m)return[];
+    try{await pyodide.loadPackagesFromImports('import '+m[1]);
+      pyodide.runPython(m[2]?`import ${m[1]} as ${m[2]}`:`import ${m[1]}`,{globals:pyodide.globals});}catch(e){return[];}
+  }
+  try{const r=comp(tok);const a=r.toJs();r.destroy&&r.destroy();return a.map(x=>x.slice(x.lastIndexOf('.')+1).replace(/[(.]$/,''));}catch(e){return[];}
+}
+async function suggest(force){
+  const pos=ta.selectionStart;if(pos!==ta.selectionEnd)return close();
+  const before=ta.value.slice(0,pos),line=before.slice(before.lastIndexOf('\n')+1);
+  const tok=(line.match(/[\w.]*$/)||[''])[0];
+  if(!tok||/^\d/.test(tok)||line.includes('#')||((line.match(/["']/g)||[]).length%2))return close();
+  const my=++req,dot=tok.lastIndexOf('.'),pre=tok.slice(dot+1),base=dot>=0?tok.slice(0,dot):'';
+  let list;
+  if(dot<0)list=[...KW,...BI,...(ta.value.match(/[A-Za-z_]\w*/g)||[])];
+  else if(base==='self')list=[...ta.value.matchAll(/self\.(\w+)/g)].map(m=>m[1]).concat([...ta.value.matchAll(/def\s+(\w+)/g)].map(m=>m[1]));
+  else list=await pyComplete(tok);
+  if(my!==req)return;
+  items=[...new Set(list)].filter(w=>w!==pre&&w.startsWith(pre)&&(pre.startsWith('_')||!w.startsWith('_'))).sort().slice(0,8);
+  if(!items.length)return close();
+  sel=0;tokLen=pre.length;draw(before,line);
+}
+function draw(before,line){
+  pop.innerHTML=items.map((w,i)=>`<div class="${i?'':'on'}" data-i="${i}">${esc(w)}</div>`).join('')+'<small>Tab — вставить · Esc — закрыть</small>';
+  pop.style.display='block';
+  const cw=$('probe').getBoundingClientRect().width/20,row=before.split('\n').length-1;
+  let top=10+(row+1)*22-ta.scrollTop;
+  if(top+pop.offsetHeight>ed.clientHeight)top-=pop.offsetHeight+22;
+  pop.style.top=Math.max(0,top)+'px';
+  pop.style.left=Math.max(0,Math.min($('gut').offsetWidth+12+(line.length-tokLen)*cw-ta.scrollLeft,ed.clientWidth-170))+'px';
+}
+function mark(){[...pop.children].forEach((d,i)=>d.classList.toggle('on',i===sel));}
+function accept(i=sel){
+  const w=items[i],p=ta.selectionStart;if(w===undefined)return;
+  accepting=true;ta.setSelectionRange(p-tokLen,p);ins(w);accepting=false;close();ta.focus();
+}
+pop.addEventListener('mousedown',e=>{e.preventDefault();const d=e.target.closest('[data-i]');if(d)accept(+d.dataset.i);});
 
-code.addEventListener('keydown', e => {
-  if (e.key === 'Tab') {
+/* ---------- ввод в редакторе ---------- */
+function block(dedent){
+  const v=ta.value,s=ta.selectionStart,e=ta.selectionEnd,a=v.lastIndexOf('\n',s-1)+1;
+  const seg=v.slice(a,e).split('\n').map(l=>dedent?l.replace(/^ {1,4}/,''):'    '+l).join('\n');
+  ta.setRangeText(seg,a,e,'select');ta.setSelectionRange(a,a+seg.length);upd();
+}
+ta.addEventListener('input',e=>{
+  upd();clearErr();
+  try{localStorage.setItem('pysandbox',ta.value)}catch(x){}
+  if(!accepting&&e.inputType&&e.inputType.startsWith('insert'))suggest();else if(!accepting)close();
+});
+ta.addEventListener('scroll',()=>{sync();close();});
+ta.addEventListener('click',close);
+ta.addEventListener('blur',close);
+ta.addEventListener('keydown',e=>{
+  if(items.length&&pop.style.display==='block'){
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:items.length-1))%items.length;mark();return;}
+    if(e.key==='Tab'||e.key==='Enter'){e.preventDefault();accept();return;}
+    if(e.key==='Escape'){e.preventDefault();close();return;}
+  }
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run();}
+  else if(e.key===' '&&e.ctrlKey){e.preventDefault();suggest(true);}
+  else if(e.key==='Tab'){
     e.preventDefault();
-    const s = code.selectionStart;
-    code.value = code.value.slice(0, s) + '    ' + code.value.slice(code.selectionEnd);
-    code.selectionStart = code.selectionEnd = s + 4;
-  } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-    e.preventDefault(); run();
+    const multi=ta.value.slice(ta.selectionStart,ta.selectionEnd).includes('\n');
+    if(e.shiftKey||multi)block(e.shiftKey);else ins('    ');
+  }else if(e.key==='Enter'&&!e.shiftKey){
+    e.preventDefault();
+    const v=ta.value,p=ta.selectionStart,line=v.slice(v.lastIndexOf('\n',p-1)+1,p);
+    ins('\n'+line.match(/^ */)[0]+(/:\s*$/.test(line)?'    ':''));
   }
 });
-
-$('examples').onchange = e => {
-  if (EXAMPLES[e.target.value]) { code.value = EXAMPLES[e.target.value]; code.dispatchEvent(new Event('input')); }
-  e.target.value = '';
+$('examples').onchange=e=>{
+  if(EXAMPLES[e.target.value]){ta.value=EXAMPLES[e.target.value];ta.dispatchEvent(new Event('input'));}
+  e.target.value='';
 };
-$('clear').onclick = () => { out.textContent = ''; $('plots').innerHTML = ''; };
+$('clear').onclick=()=>{out.textContent='';$('plots').innerHTML='';clearErr();};
 
-function write(text, isErr) {
-  const span = document.createElement('span');
-  if (isErr) span.className = 'err';
-  span.textContent = text;
-  out.appendChild(span);
-  out.scrollTop = out.scrollHeight;
+/* ---------- вывод и ошибки ---------- */
+function write(text,isErr){
+  const s=document.createElement('span');if(isErr)s.className='err';
+  s.textContent=text;out.appendChild(s);out.scrollTop=out.scrollHeight;
+}
+const HINTS={
+ SyntaxError:'Ошибка в записи кода. Проверь скобки, кавычки и двоеточия в конце if, for, def, class.',
+ IndentationError:'Неправильные отступы. Внутри if, for, def и class строки сдвигаются на 4 пробела (клавиша Tab).',
+ NameError:'Python не знает такое имя. Проверь, что переменная создана выше и написана без опечаток.',
+ TypeError:'Действие применили к неподходящему типу данных, например сложили число и текст.',
+ ZeroDivisionError:'На ноль делить нельзя.',
+ IndexError:'Такого номера нет в списке: он больше или равен длине списка.',
+ KeyError:'Такого ключа нет в словаре.',
+ ValueError:'Значение не подходит, например int("abc").',
+ AttributeError:'У этого объекта нет такого метода или поля. Проверь название.',
+ ModuleNotFoundError:'Такого модуля нет в песочнице.'};
+function showError(msg){
+  const lines=msg.trim().split('\n'),last=lines[lines.length-1];
+  const nm=[...msg.matchAll(/File "<exec>", line (\d+)/g)],ln=nm.length?+nm[nm.length-1][1]:0;
+  const box=document.createElement('div');box.className='errbox';
+  const b=document.createElement('b');b.textContent=ln?`Ошибка в строке ${ln}`:'Ошибка';
+  const code=document.createElement('code');code.textContent=last;
+  box.append(b,code);
+  const h=HINTS[last.split(':')[0].trim()];
+  if(h){const p=document.createElement('p');p.textContent='💡 '+h;box.append(p);}
+  const d=document.createElement('details'),sm=document.createElement('summary'),pr=document.createElement('pre');
+  sm.textContent='Подробности';pr.textContent=msg.trim();d.append(sm,pr);box.append(d);
+  out.appendChild(box);out.scrollTop=out.scrollHeight;
+  if(ln){errbar.style.top=(10+(ln-1)*22)+'px';errbar.style.display='block';}
 }
 
-let pyodide;
-(async () => {
-  try {
-    pyodide = await loadPyodide();
-    pyodide.setStdout({ batched: s => write(s + '\n') });
-    pyodide.setStderr({ batched: s => write(s + '\n', true) });
-    pyodide.setStdin({ stdin: () => { const v = window.prompt('Ввод для программы:'); return v === null ? '' : v; } });
-    document.pyodideMplTarget = $('plots');
-    runBtn.disabled = false;
-    statusEl.textContent = 'Готово ✓';
-  } catch (err) {
-    statusEl.textContent = 'Не удалось загрузить Python (проверьте интернет)';
-    write(String(err), true);
-  }
+/* ---------- Pyodide ---------- */
+let pyodide,running=false;
+(async()=>{
+  try{
+    pyodide=await loadPyodide({indexURL:'pyodide/'});
+    pyodide.setStdout({batched:s=>write(s+'\n')});
+    pyodide.setStderr({batched:s=>write(s+'\n',true)});
+    pyodide.setStdin({stdin:()=>{const v=window.prompt('Ввод для программы:');return v===null?'':v;}});
+    document.pyodideMplTarget=$('plots');
+    try{
+      const mk=pyodide.runPython('import rlcompleter\ndef make(ns):\n    c=rlcompleter.Completer(ns)\n    def f(t):\n        r=[];i=0\n        while i<80:\n            x=c.complete(t,i)\n            if x is None:break\n            r.append(x);i+=1\n        return r\n    return f\nmake',{globals:pyodide.toPy({})});
+      comp=mk(pyodide.globals);
+    }catch(e){comp=null;}
+    runBtn.disabled=false;statusEl.textContent='Готово ✓';
+  }catch(err){statusEl.textContent='Не удалось загрузить Python';write(String(err),true);}
 })();
 
-async function run() {
-  if (!pyodide || runBtn.disabled) return;
-  runBtn.disabled = true;
-  statusEl.textContent = 'Выполняется…';
-  $('plots').innerHTML = '';
-  out.textContent = '';
-  try {
-    await pyodide.loadPackagesFromImports(code.value);
-    await pyodide.runPythonAsync(code.value);
-  } catch (err) {
-    write(String(err.message || err).replace(/^PythonError: /, '') + '\n', true);
-  }
-  runBtn.disabled = false;
-  statusEl.textContent = 'Готово ✓';
+async function run(){
+  if(!pyodide||running)return;
+  running=true;runBtn.disabled=true;close();clearErr();
+  statusEl.textContent='Выполняется…';$('plots').innerHTML='';out.textContent='';
+  try{
+    await pyodide.loadPackagesFromImports(ta.value);
+    await pyodide.runPythonAsync(ta.value);
+  }catch(err){showError(String(err.message||err));}
+  running=false;runBtn.disabled=false;statusEl.textContent='Готово ✓';
 }
-runBtn.onclick = run;
+runBtn.onclick=run;
+
+/* ---------- уроки ---------- */
+let done=new Set(),L=-1,S=0;
+try{done=new Set(JSON.parse(localStorage.getItem('pydone')||'[]'))}catch(e){}
+const lessonSel=$('lessons'),lp=$('lesson'),res=$('res');
+LESSONS.forEach((l,i)=>lessonSel.add(new Option(l.t,i)));
+function renderSteps(){
+  const el=$('steps');el.innerHTML='';
+  LESSONS[L].s.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.textContent=s.ts?(done.has(L+'.'+i)?'✅ ':'')+(i+1):'📖';
+    b.title=s.k+' (шаг '+(i+1)+')';
+    if(i===S)b.className='on';
+    b.onclick=()=>{S=i;showStep();};
+    el.appendChild(b);
+  });
+}
+function showStep(){
+  const l=LESSONS[L],s=l.s[S];
+  lp.hidden=false;renderSteps();
+  $('lt').textContent=`${l.t} · ${s.k} (шаг ${S+1} из ${l.s.length})${done.has(L+'.'+S)?' ✅':''}`;
+  $('lx').innerHTML=s.x;
+  if(s.c!=null){ta.value=s.c;upd();}
+  clearErr();out.textContent='';$('plots').innerHTML='';res.textContent='';
+  $('chk').style.display=s.ts?'':'none';
+  $('prev').disabled=!L&&!S;
+  $('next').disabled=L==LESSONS.length-1&&S==l.s.length-1;
+  ta.focus();
+}
+lessonSel.onchange=()=>{if(lessonSel.value===''){lp.hidden=true;L=-1;}else{L=+lessonSel.value;S=0;showStep();}};
+$('next').onclick=()=>{if(S<LESSONS[L].s.length-1)S++;else{L++;S=0;lessonSel.value=L;}showStep();};
+$('prev').onclick=()=>{if(S>0)S--;else{L--;S=LESSONS[L].s.length-1;lessonSel.value=L;}showStep();};
+$('chk').onclick=async()=>{
+  if(!pyodide||running)return;
+  const s=LESSONS[L].s[S];let fail=null;
+  running=true;$('chk').disabled=true;res.textContent='Проверяю…';clearErr();out.textContent='';
+  try{
+    await pyodide.loadPackagesFromImports(ta.value);
+    for(const t of s.ts){
+      const [i,o]=t.split('>'),q=i.trim()?i.trim().split(' '):[],buf=[];
+      pyodide.setStdout({batched:x=>buf.push(x)});
+      const ns=pyodide.toPy({__name__:'__main__'});
+      ns.set('input',()=>q.length?q.shift():'');
+      try{await pyodide.runPythonAsync(ta.value,{globals:ns});}
+      finally{ns.destroy();pyodide.setStdout({batched:x=>write(x+'\n')});}
+      const norm=x=>x.split('\n').map(z=>z.trim()).join('\n').trim(),got=norm(buf.join('\n')),exp=norm(o.split('|').join('\n'));
+      if(got!==exp){fail=`Ввод: ${i||'(пусто)'}. Ожидалось: «${exp||'ничего'}», а у тебя: «${got||'ничего'}».`;break;}
+    }
+  }catch(err){showError(String(err.message||err));fail='в программе ошибка, смотри справа.';}
+  running=false;$('chk').disabled=false;
+  if(fail)res.textContent='❌ '+fail;
+  else{res.textContent='✅ Верно! Жми «Дальше».';done.add(L+'.'+S);
+    try{localStorage.setItem('pydone',JSON.stringify([...done]))}catch(e){}
+    $('lt').textContent=$('lt').textContent.replace(/ ✅$/,'')+' ✅';renderSteps();}
+};
 </script>
 </body>
 </html>
