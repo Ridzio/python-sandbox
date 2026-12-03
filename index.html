@@ -48,6 +48,7 @@ main{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;flex:1;min
 #steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
 #steps button{padding:4px 10px;font-size:14px}
 #steps button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cin{field-sizing:content;min-width:8ch;background:transparent;border:0;border-bottom:1px solid var(--outt);color:var(--outt);font:inherit;outline:0;padding:0}
 #plots:not(:empty){background:#fff;padding:8px;overflow:auto;max-height:45%}
 #plots img,#plots canvas{max-width:100%}
 #out{flex:1;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:var(--out);color:var(--outt)}
@@ -63,6 +64,7 @@ main{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;flex:1;min
 <header>
   <h1>🐍 Python-песочница</h1>
   <button class="run" id="run" disabled>▶ Запустить (Ctrl+Enter)</button>
+  <button id="stop" hidden>⏹ Стоп</button>
   <button id="clear">Очистить вывод</button>
   <select id="lessons"><option value="">📚 Уроки…</option></select>
   <select id="examples">
@@ -80,7 +82,7 @@ main{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;flex:1;min
   <div id="lbar"><button id="prev">‹ Назад</button><button id="chk" class="run">✔ Проверить</button><button id="next">Дальше ›</button><span id="res"></span></div>
 </section>
 <main>
-  <section class="pane"><h2>Код · Tab — принять подсказку, Ctrl+Пробел — показать подсказки</h2>
+  <section class="pane"><h2>Код · Tab — принять подсказку, Ctrl+Пробел — вызвать<label style="float:right;font-weight:400;cursor:pointer"><input type="checkbox" id="hintsOn" checked> подсказки</label></h2>
     <div id="ed">
       <div id="gut"><pre id="nums" class="mono"></pre></div>
       <div id="wrap">
@@ -136,9 +138,10 @@ try{ta.value=localStorage.getItem('pysandbox')||EXAMPLES.hello}catch(e){ta.value
 upd();
 
 /* ---------- подсказки ---------- */
-let items=[],sel=0,tokLen=0,req=0,accepting=false,comp=null;
+let items=[],sel=0,tokLen=0,req=0,accepting=false,comp=null,tmr=0,hints=true;
+try{hints=localStorage.getItem("pyhints")!=="0"}catch(e){}
 const ins=t=>{if(!document.execCommand('insertText',false,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');upd();}};
-function close(){pop.style.display='none';items=[];req++;}
+function close(){clearTimeout(tmr);pop.style.display='none';items=[];req++;}
 async function pyComplete(tok){
   if(!pyodide||!comp||running)return[];
   const base=tok.slice(0,tok.indexOf('.'));
@@ -156,8 +159,9 @@ async function suggest(force){
   const tok=(line.match(/[\w.]*$/)||[''])[0];
   if(!tok||/^\d/.test(tok)||line.includes('#')||((line.match(/["']/g)||[]).length%2))return close();
   const my=++req,dot=tok.lastIndexOf('.'),pre=tok.slice(dot+1),base=dot>=0?tok.slice(0,dot):'';
+  if(!force&&(!hints||(dot<0&&pre.length<3)))return close();
   let list;
-  if(dot<0)list=[...KW,...BI,...(ta.value.match(/[A-Za-z_]\w*/g)||[])];
+  if(dot<0)list=[...KW,...BI,...(ta.value.match(/[A-Za-z_]\w{2,}/g)||[])];
   else if(base==='self')list=[...ta.value.matchAll(/self\.(\w+)/g)].map(m=>m[1]).concat([...ta.value.matchAll(/def\s+(\w+)/g)].map(m=>m[1]));
   else list=await pyComplete(tok);
   if(my!==req)return;
@@ -169,8 +173,8 @@ function draw(before,line){
   pop.innerHTML=items.map((w,i)=>`<div class="${i?'':'on'}" data-i="${i}">${esc(w)}</div>`).join('')+'<small>Tab — вставить · Esc — закрыть</small>';
   pop.style.display='block';
   const cw=$('probe').getBoundingClientRect().width/20,row=before.split('\n').length-1;
-  let top=10+(row+1)*22-ta.scrollTop;
-  if(top+pop.offsetHeight>ed.clientHeight)top-=pop.offsetHeight+22;
+  let top=10+(row+1)*22-ta.scrollTop+14;
+  if(top+pop.offsetHeight>ed.clientHeight)top-=pop.offsetHeight+40;
   pop.style.top=Math.max(0,top)+'px';
   pop.style.left=Math.max(0,Math.min($('gut').offsetWidth+12+(line.length-tokLen)*cw-ta.scrollLeft,ed.clientWidth-170))+'px';
 }
@@ -190,7 +194,9 @@ function block(dedent){
 ta.addEventListener('input',e=>{
   upd();clearErr();
   try{localStorage.setItem('pysandbox',ta.value)}catch(x){}
-  if(!accepting&&e.inputType&&e.inputType.startsWith('insert'))suggest();else if(!accepting)close();
+  if(accepting)return;
+  close();
+  if(e.inputType&&e.inputType.startsWith('insert'))tmr=setTimeout(suggest,250);
 });
 ta.addEventListener('scroll',()=>{sync();close();});
 ta.addEventListener('click',close);
@@ -217,7 +223,7 @@ $('examples').onchange=e=>{
   if(EXAMPLES[e.target.value]){ta.value=EXAMPLES[e.target.value];ta.dispatchEvent(new Event('input'));}
   e.target.value='';
 };
-$('clear').onclick=()=>{out.textContent='';$('plots').innerHTML='';clearErr();};
+$('clear').onclick=()=>{if(pending)pending(new Error('PYSTOP'));out.textContent='';$('plots').innerHTML='';clearErr();};
 
 /* ---------- вывод и ошибки ---------- */
 function write(text,isErr){
@@ -251,7 +257,63 @@ function showError(msg){
 }
 
 /* ---------- Pyodide ---------- */
-let pyodide,running=false;
+let pyodide,running=false,runner=null,pending=null;
+const stopBtn=$('stop');
+stopBtn.onclick=()=>pending&&pending(new Error('PYSTOP'));
+$('hintsOn').checked=hints;
+$('hintsOn').onchange=e=>{hints=e.target.checked;try{localStorage.setItem('pyhints',hints?'1':'0')}catch(x){}close();};
+function ainput(p){
+  return new Promise((res,rej)=>{
+    if(p)write(String(p));
+    const i=document.createElement('input');i.className='cin';i.autocomplete='off';
+    out.appendChild(i);i.focus();out.scrollTop=out.scrollHeight;
+    pending=rej;stopBtn.hidden=false;
+    i.addEventListener('keydown',e=>{if(e.key==='Enter'){
+      const v=i.value;i.replaceWith(document.createTextNode(v+'\n'));pending=null;stopBtn.hidden=true;res(v);}});
+  });
+}
+const PYRUN=`import ast, inspect
+def nm_of(f):
+    return f.id if isinstance(f, ast.Name) else getattr(f, 'attr', None)
+def is_in(c, a):
+    f = c.func
+    return (isinstance(f, ast.Name) and f.id == 'input') or nm_of(f) in a
+class T(ast.NodeTransformer):
+    def __init__(s, a): s.a = a
+    def visit_Call(s, n):
+        s.generic_visit(n)
+        f = n.func
+        if isinstance(f, ast.Name) and f.id == 'input':
+            n.func = ast.copy_location(ast.Name('_ainput', ast.Load()), f)
+            return ast.copy_location(ast.Await(n), n)
+        if nm_of(f) in s.a:
+            return ast.copy_location(ast.Await(n), n)
+        return n
+    def visit_FunctionDef(s, n):
+        s.generic_visit(n)
+        if n.name not in s.a: return n
+        return ast.copy_location(ast.AsyncFunctionDef(**{k: getattr(n, k) for k in n._fields}), n)
+def find(tree):
+    fs = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]
+    a = set(); ch = True
+    while ch:
+        ch = False
+        for fn in fs:
+            if fn.name not in a and any(isinstance(c, ast.Call) and is_in(c, a) for c in ast.walk(fn)):
+                a.add(fn.name); ch = True
+    return a
+async def run(src, ns):
+    tree = ast.parse(src, '<exec>')
+    try:
+        a = find(tree)
+        if any(n.startswith('__') for n in a): raise ValueError
+        tree = ast.fix_missing_locations(T(a).visit(tree))
+        code = compile(tree, '<exec>', 'exec', flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    except Exception:
+        code = compile(src, '<exec>', 'exec')
+    r = eval(code, ns)
+    if inspect.iscoroutine(r): await r
+run`;
 (async()=>{
   try{
     pyodide=await loadPyodide({indexURL:'pyodide/'});
@@ -263,6 +325,7 @@ let pyodide,running=false;
       const mk=pyodide.runPython('import rlcompleter\ndef make(ns):\n    c=rlcompleter.Completer(ns)\n    def f(t):\n        r=[];i=0\n        while i<80:\n            x=c.complete(t,i)\n            if x is None:break\n            r.append(x);i+=1\n        return r\n    return f\nmake',{globals:pyodide.toPy({})});
       comp=mk(pyodide.globals);
     }catch(e){comp=null;}
+    try{runner=pyodide.runPython(PYRUN,{globals:pyodide.toPy({})});}catch(e){runner=null;}
     runBtn.disabled=false;statusEl.textContent='Готово ✓';
   }catch(err){statusEl.textContent='Не удалось загрузить Python';write(String(err),true);}
 })();
@@ -271,10 +334,12 @@ async function run(){
   if(!pyodide||running)return;
   running=true;runBtn.disabled=true;close();clearErr();
   statusEl.textContent='Выполняется…';$('plots').innerHTML='';out.textContent='';
+  const ns=pyodide.toPy({__name__:'__main__'});ns.set('_ainput',ainput);
   try{
     await pyodide.loadPackagesFromImports(ta.value);
-    await pyodide.runPythonAsync(ta.value);
-  }catch(err){showError(String(err.message||err));}
+    if(runner)await runner(ta.value,ns);else await pyodide.runPythonAsync(ta.value);
+  }catch(err){const m=String(err.message||err);if(m.includes('PYSTOP'))write('\n[остановлено]\n');else showError(m);}
+  ns.destroy();out.querySelectorAll('.cin').forEach(x=>x.remove());pending=null;stopBtn.hidden=true;
   running=false;runBtn.disabled=false;statusEl.textContent='Готово ✓';
 }
 runBtn.onclick=run;
